@@ -1,1 +1,1 @@
-/Users/mitchell/smolang/editor/vim/ftdetect/smol.vim
+autocmd BufRead,BufNewFile *.smol setfiletype smol

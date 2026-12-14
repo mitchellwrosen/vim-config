@@ -1575,13 +1575,10 @@ local function _134_(_132_)
     local cursor_row = _135_.row
     local cursor_col = _135_.col
     local ref_ix = nil
-    for i, ref in ipairs(references) do
+    for i, _136_ in ipairs(references) do
+      local ref_row = _136_.row
+      local ref_col = _136_.col
       if ref_ix then break end
-      local _local_136_ = ref.range
-      local _local_137_ = _local_136_.start
-      local ref_row0 = _local_137_.line
-      local ref_col = _local_137_.character
-      local ref_row = (ref_row0 + 1)
       if ((ref_row > cursor_row) or ((ref_row == cursor_row) and (ref_col > cursor_col))) then
         ref_ix = i
       else
@@ -1594,29 +1591,24 @@ local function _134_(_132_)
     end
   end
   if client:supports_method("textDocument/documentHighlight", buf) then
-    local function _140_()
+    local function _139_()
       local references = (vim.b["document-highlights"] or {})
       if ((vim.v.hlsearch == 0) and not vim.tbl_isempty(references)) then
         if (#references > 1) then
           local next_ref_ix
-          local _141_
+          local _140_
           do
-            local _local_142_ = vim.api.nvim_win_get_cursor(0)
-            local row_1_auto = _local_142_[1]
-            local col_2_auto = _local_142_[2]
-            _141_ = {col = col_2_auto, row = row_1_auto}
+            local _local_141_ = vim.api.nvim_win_get_cursor(0)
+            local row_1_auto = _local_141_[1]
+            local col_2_auto = _local_141_[2]
+            _140_ = {col = col_2_auto, row = row_1_auto}
           end
-          next_ref_ix = next_reference_index(_141_, references)
-          local _local_143_ = references[next_ref_ix]
-          local _local_144_ = _local_143_.range
-          local _local_145_ = _local_144_.start
-          local next_ref_row = _local_145_.line
-          local next_ref_col = _local_145_.character
+          next_ref_ix = next_reference_index(_140_, references)
           vim.api.nvim_feedkeys("m'", "nx", false)
           do
-            local _local_146_ = {row = (next_ref_row + 1), col = next_ref_col}
-            local col_22_auto = _local_146_.col
-            local row_21_auto = _local_146_.row
+            local _local_142_ = references[next_ref_ix]
+            local col_22_auto = _local_142_.col
+            local row_21_auto = _local_142_.row
             vim.api.nvim_win_set_cursor(0, {row_21_auto, col_22_auto})
           end
           vim.cmd("silent! normal! zz")
@@ -1629,21 +1621,21 @@ local function _134_(_132_)
         return vim.cmd("silent! normal! nzz")
       end
     end
-    vim.keymap.set("n", "n", _140_)
-    local function _149_()
+    vim.keymap.set("n", "n", _139_)
+    local function _145_()
       local references = (vim.b["document-highlights"] or {})
       if ((vim.v.hlsearch == 0) and not vim.tbl_isempty(references)) then
         local num_refs = #references
         if (num_refs > 1) then
           local next_ref_ix
-          local _150_
+          local _146_
           do
-            local _local_151_ = vim.api.nvim_win_get_cursor(0)
-            local row_1_auto = _local_151_[1]
-            local col_2_auto = _local_151_[2]
-            _150_ = {col = col_2_auto, row = row_1_auto}
+            local _local_147_ = vim.api.nvim_win_get_cursor(0)
+            local row_1_auto = _local_147_[1]
+            local col_2_auto = _local_147_[2]
+            _146_ = {col = col_2_auto, row = row_1_auto}
           end
-          next_ref_ix = next_reference_index(_150_, references)
+          next_ref_ix = next_reference_index(_146_, references)
           local prev_ref_ix
           if (next_ref_ix == 1) then
             prev_ref_ix = (num_refs - 1)
@@ -1653,16 +1645,11 @@ local function _134_(_132_)
             local _ = next_ref_ix
             prev_ref_ix = (next_ref_ix - 2)
           end
-          local _local_153_ = references[prev_ref_ix]
-          local _local_154_ = _local_153_.range
-          local _local_155_ = _local_154_.start
-          local prev_ref_row = _local_155_.line
-          local prev_ref_col = _local_155_.character
           vim.api.nvim_feedkeys("m'", "nx", false)
           do
-            local _local_156_ = {row = (prev_ref_row + 1), col = prev_ref_col}
-            local col_22_auto = _local_156_.col
-            local row_21_auto = _local_156_.row
+            local _local_149_ = references[prev_ref_ix]
+            local col_22_auto = _local_149_.col
+            local row_21_auto = _local_149_.row
             vim.api.nvim_win_set_cursor(0, {row_21_auto, col_22_auto})
           end
           vim.cmd("silent! normal! zz")
@@ -1675,7 +1662,7 @@ local function _134_(_132_)
         return vim.cmd("silent! normal! Nzz")
       end
     end
-    vim.keymap.set("n", "N", _149_)
+    vim.keymap.set("n", "N", _145_)
   else
   end
   if client:supports_method("textDocument/codeAction", buf) then
@@ -1695,10 +1682,10 @@ local function _134_(_132_)
   else
   end
   if client:supports_method("textDocument/hover", buf) then
-    local function _163_()
+    local function _156_()
       return vim.lsp.buf.hover({border = "rounded", silent = true})
     end
-    vim.keymap.set("n", "<Enter>", _163_, {buffer = buf, silent = true})
+    vim.keymap.set("n", "<Enter>", _156_, {buffer = buf, silent = true})
   else
   end
   if client:supports_method("textDocument/prepareCallHierarchy") then
@@ -1721,7 +1708,7 @@ local function _134_(_132_)
   end
   do
     local prev_diagnostic
-    local function _169_()
+    local function _162_()
       local num_errors = #vim.diagnostic.get(buf, {severity = vim.diagnostic.severity.ERROR})
       if (num_errors > 0) then
         return vim.diagnostic.jump({count = -1, severity = vim.diagnostic.severity.ERROR, float = false})
@@ -1729,9 +1716,9 @@ local function _134_(_132_)
         return vim.diagnostic.jump({count = -1, float = false})
       end
     end
-    prev_diagnostic = _169_
+    prev_diagnostic = _162_
     local next_diagnostic
-    local function _171_()
+    local function _164_()
       local num_errors = #vim.diagnostic.get(buf, {severity = vim.diagnostic.severity.ERROR})
       if (num_errors > 0) then
         return vim.diagnostic.jump({count = 1, severity = vim.diagnostic.severity.ERROR, float = false})
@@ -1739,7 +1726,7 @@ local function _134_(_132_)
         return vim.diagnostic.jump({count = 1, float = false})
       end
     end
-    next_diagnostic = _171_
+    next_diagnostic = _164_
     vim.keymap.set("n", "<Up>", prev_diagnostic, {buffer = buf, silent = true})
     vim.keymap.set("n", "<Down>", next_diagnostic, {buffer = buf, silent = true})
     vim.keymap.set("n", "<S-Tab>", prev_diagnostic, {buffer = buf, silent = true})
@@ -1748,80 +1735,123 @@ local function _134_(_132_)
   vim.keymap.set("n", "<Space>lq", vim.diagnostic.setqflist, {buffer = buf, desc = "Set QuickFix list", silent = true})
   local augroup_name = ("mitchellwrosenLsp" .. buf)
   vim.api.nvim_create_augroup(augroup_name, {})
+  local latest_only_request
+  local function _166_(method, handler)
+    local generation = 0
+    local request_id = nil
+    local forget
+    local function _167_()
+      generation = (generation + 1)
+      if (request_id and client.requests[request_id]) then
+        client:cancel_request(request_id)
+      else
+      end
+      request_id = nil
+      return nil
+    end
+    forget = _167_
+    local send
+    local function _169_(params)
+      forget()
+      local this_generation = generation
+      local _, this_request_id
+      local function _170_(err, result, context, config)
+        if ((this_generation == generation) and vim.api.nvim_buf_is_loaded(buf)) then
+          return handler(err, result, context, config)
+        else
+          return nil
+        end
+      end
+      _, this_request_id = client:request(method, params, _170_, buf)
+      request_id = this_request_id
+      return nil
+    end
+    send = _169_
+    return {send = send, forget = forget}
+  end
+  latest_only_request = _166_
+  local document_highlight_request = latest_only_request("textDocument/documentHighlight", vim.lsp.handlers["textDocument/documentHighlight"])
   local highlight_thing_under_cursor
   do
     local do_highlight
-    local function _173_(position)
+    local function _172_(position)
       vim.lsp.buf.clear_references()
       vim.b["document-highlights"] = {}
-      client:request("textDocument/documentHighlight", position, nil, buf)
+      document_highlight_request.send(position)
       return nil
     end
-    do_highlight = _173_
-    local case_174_ = client.name
-    if (case_174_ == "haskell") then
+    do_highlight = _172_
+    local case_173_ = client.name
+    if (case_173_ == "haskell") then
       highlight_thing_under_cursor = do_highlight
     else
-      local _ = case_174_
-      local function _175_()
+      local _ = case_173_
+      local function _174_()
         return nil
       end
-      highlight_thing_under_cursor = _175_
+      highlight_thing_under_cursor = _174_
     end
   end
   local unhighlight_thing_under_cursor
   do
     local do_unhighlight
-    local function _177_()
+    local function _176_()
       vim.lsp.buf.clear_references()
       vim.b["document-highlights"] = {}
+      document_highlight_request.forget()
       return nil
     end
-    do_unhighlight = _177_
-    local case_178_ = client.name
-    if (case_178_ == "haskell") then
+    do_unhighlight = _176_
+    local case_177_ = client.name
+    if (case_177_ == "haskell") then
       unhighlight_thing_under_cursor = do_unhighlight
     else
-      local _ = case_178_
-      local function _179_()
+      local _ = case_177_
+      local function _178_()
         return nil
       end
-      unhighlight_thing_under_cursor = _179_
+      unhighlight_thing_under_cursor = _178_
     end
   end
-  local show_hover_somehow
-  do
-    local case_181_ = client.name
-    if (case_181_ == "haskell") then
-      local function _182_(position)
-        local function _183_(_err, result, _ctx, _config)
-          local contents
-          do
-            local t_184_ = result
-            if (nil ~= t_184_) then
-              t_184_ = t_184_.contents
-            else
-            end
-            contents = t_184_
-          end
-          if (not (contents == nil) and (type(contents) == "table") and ("markdown" == contents.kind)) then
-            local line = extract_haskell_typesig_from_markdown(contents.value)
-            vim.api.nvim_buf_clear_namespace(buf, hover_namespace, 0, -1)
-            if line then
-              return vim.api.nvim_buf_set_extmark(buf, hover_namespace, position.position.line, 0, {virt_text = {{line, "Comment"}}})
-            else
-              return nil
-            end
-          else
-            return nil
-          end
+  local hover_request
+  local function _180_(err, result, context, _config)
+    if not err then
+      vim.api.nvim_buf_clear_namespace(buf, hover_namespace, 0, -1)
+      local contents
+      do
+        local t_181_ = result
+        if (nil ~= t_181_) then
+          t_181_ = t_181_.contents
+        else
         end
-        client:request("textDocument/hover", position, _183_, buf)
+        contents = t_181_
+      end
+      if (not (contents == nil) and (type(contents) == "table") and ("markdown" == contents.kind)) then
+        local line = extract_haskell_typesig_from_markdown(contents.value)
+        if line then
+          return vim.api.nvim_buf_set_extmark(buf, hover_namespace, context.params.position.line, 0, {virt_text = {{line, "Comment"}}})
+        else
+          return nil
+        end
+      else
         return nil
       end
-      show_hover_somehow = _182_
     else
-      local _ = case_181_
+      return nil
+    end
+  end
+  hover_request = latest_only_request("textDocument/hover", _180_)
+  local show_hover_somehow
+  do
+    local case_186_ = client.name
+    if (case_186_ == "haskell") then
+      local function _187_(position)
+        hover_request.send(position)
+        return nil
+      end
+      show_hover_somehow = _187_
+    else
+      local _ = case_186_
       local function _188_()
         return nil
       end
@@ -1833,6 +1863,7 @@ local function _134_(_132_)
     local case_190_ = client.name
     if (case_190_ == "haskell") then
       local function _191_()
+        hover_request.forget()
         return vim.api.nvim_buf_clear_namespace(buf, hover_namespace, 0, -1)
       end
       unshow_hover_somehow = _191_
@@ -2025,8 +2056,32 @@ local function _233_(_, references, context, _0)
     local client = vim.lsp.get_client_by_id(client_id)
     if client then
       local lsp_util = require("vim.lsp.util")
-      vim.b["document-highlights"] = references
-      return lsp_util.buf_highlight_references(context.bufnr, references, client.offset_encoding)
+      local buf = context.bufnr
+      local _234_
+      do
+        local tbl_26_ = {}
+        local i_27_ = 0
+        for _1, _235_ in ipairs(references) do
+          local _each_236_ = _235_.range
+          local _each_237_ = _each_236_.start
+          local line = _each_237_.line
+          local character = _each_237_.character
+          local val_28_
+          do
+            local _local_238_ = vim.api.nvim_buf_get_lines(buf, line, (line + 1), false)
+            local text = _local_238_[1]
+            val_28_ = {row = (line + 1), col = vim.str_byteindex((text or ""), client.offset_encoding, character, false)}
+          end
+          if (nil ~= val_28_) then
+            i_27_ = (i_27_ + 1)
+            tbl_26_[i_27_] = val_28_
+          else
+          end
+        end
+        _234_ = tbl_26_
+      end
+      vim.b[buf]["document-highlights"] = _234_
+      return lsp_util.buf_highlight_references(buf, references, client.offset_encoding)
     else
       return nil
     end
@@ -2036,47 +2091,47 @@ local function _233_(_, references, context, _0)
 end
 vim.lsp.handlers["textDocument/documentHighlight"] = _233_
 local lsp_capabilities = vim.lsp.protocol.make_client_capabilities()
-local function _236_()
-  local initialize_notification_id = nil
-  local start_ms = nil
-  local function _237_(_params_2_auto, _config_3_auto)
-    start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "clojure" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
-    return nil
-  end
-  local function _238_(_client_2_auto, _result_3_auto)
-    local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "clojure" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
-  end
-  vim.lsp.start({before_init = _237_, capabilities = lsp_capabilities, cmd = {"clojure-lsp"}, name = "clojure", on_init = _238_, root_dir = vim.loop.cwd()})
-  return nil
-end
-vim.api.nvim_create_autocmd("FileType", {pattern = "clojure", callback = _236_, group = "mitchellwrosen"})
-local function _239_()
-  local initialize_notification_id = nil
-  local start_ms = nil
-  local function _240_(_params_2_auto, _config_3_auto)
-    start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "clangd" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
-    return nil
-  end
-  local function _241_(_client_2_auto, _result_3_auto)
-    local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "clangd" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
-  end
-  vim.lsp.start({before_init = _240_, capabilities = lsp_capabilities, cmd = {"clangd"}, name = "clangd", on_init = _241_, root_dir = vim.loop.cwd()})
-  return nil
-end
-vim.api.nvim_create_autocmd("FileType", {pattern = "cpp", callback = _239_, group = "mitchellwrosen"})
 local function _242_()
   local initialize_notification_id = nil
   local start_ms = nil
   local function _243_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
+    initialize_notification_id = require("notify").notify(("        | " .. "clojure" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    return nil
+  end
+  local function _244_(_client_2_auto, _result_3_auto)
+    local stop_ms_4_auto = vim.loop.now()
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "clojure" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+  end
+  vim.lsp.start({before_init = _243_, capabilities = lsp_capabilities, cmd = {"clojure-lsp"}, name = "clojure", on_init = _244_, root_dir = vim.loop.cwd()})
+  return nil
+end
+vim.api.nvim_create_autocmd("FileType", {pattern = "clojure", callback = _242_, group = "mitchellwrosen"})
+local function _245_()
+  local initialize_notification_id = nil
+  local start_ms = nil
+  local function _246_(_params_2_auto, _config_3_auto)
+    start_ms = vim.loop.now()
+    initialize_notification_id = require("notify").notify(("        | " .. "clangd" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    return nil
+  end
+  local function _247_(_client_2_auto, _result_3_auto)
+    local stop_ms_4_auto = vim.loop.now()
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "clangd" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+  end
+  vim.lsp.start({before_init = _246_, capabilities = lsp_capabilities, cmd = {"clangd"}, name = "clangd", on_init = _247_, root_dir = vim.loop.cwd()})
+  return nil
+end
+vim.api.nvim_create_autocmd("FileType", {pattern = "cpp", callback = _245_, group = "mitchellwrosen"})
+local function _248_()
+  local initialize_notification_id = nil
+  local start_ms = nil
+  local function _249_(_params_2_auto, _config_3_auto)
+    start_ms = vim.loop.now()
     initialize_notification_id = require("notify").notify(("        | " .. "elm" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
-  local function _244_(client, _buf)
+  local function _250_(client, _buf)
     if client.config.flags then
       client.config.flags.allow_incremental_sync = true
       return nil
@@ -2084,46 +2139,46 @@ local function _242_()
       return nil
     end
   end
-  local function _246_(_client_2_auto, _result_3_auto)
+  local function _252_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
     return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "elm" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _243_, capabilities = lsp_capabilities, cmd = {"elm-language-server"}, init_options = {elmAnalyseTrigger = "change"}, name = "elm", on_attach = _244_, on_init = _246_, root_dir = vim.loop.cwd(), settings = {}})
+  vim.lsp.start({before_init = _249_, capabilities = lsp_capabilities, cmd = {"elm-language-server"}, init_options = {elmAnalyseTrigger = "change"}, name = "elm", on_attach = _250_, on_init = _252_, root_dir = vim.loop.cwd(), settings = {}})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "elm", callback = _242_, group = "mitchellwrosen"})
-local function _247_()
+vim.api.nvim_create_autocmd("FileType", {pattern = "elm", callback = _248_, group = "mitchellwrosen"})
+local function _253_()
   local initialize_notification_id = nil
   local start_ms = nil
-  local function _248_(_params_2_auto, _config_3_auto)
+  local function _254_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
     initialize_notification_id = require("notify").notify(("        | " .. "fennel" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
-  local function _249_(_client_2_auto, _result_3_auto)
+  local function _255_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
     return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "fennel" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _248_, capabilities = lsp_capabilities, cmd = {"fennel-ls"}, name = "fennel", on_init = _249_, root_dir = vim.loop.cwd(), settings = {}})
+  vim.lsp.start({before_init = _254_, capabilities = lsp_capabilities, cmd = {"fennel-ls"}, name = "fennel", on_init = _255_, root_dir = vim.loop.cwd(), settings = {}})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "fennel", callback = _247_, group = "mitchellwrosen"})
-local function _250_()
+vim.api.nvim_create_autocmd("FileType", {pattern = "fennel", callback = _253_, group = "mitchellwrosen"})
+local function _256_()
   local initialize_notification_id = nil
   local start_ms = nil
-  local function _251_(_params_2_auto, _config_3_auto)
+  local function _257_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
     initialize_notification_id = require("notify").notify(("        | " .. "go" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
-  local function _252_(_client_2_auto, _result_3_auto)
+  local function _258_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
     return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "go" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _251_, capabilities = lsp_capabilities, cmd = {"gopls"}, name = "go", on_init = _252_, root_dir = vim.loop.cwd()})
+  vim.lsp.start({before_init = _257_, capabilities = lsp_capabilities, cmd = {"gopls"}, name = "go", on_init = _258_, root_dir = vim.loop.cwd()})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "go", callback = _250_, group = "mitchellwrosen"})
+vim.api.nvim_create_autocmd("FileType", {pattern = "go", callback = _256_, group = "mitchellwrosen"})
 local function haskell_project_root()
   local buf_dir = vim.fn.expand("%:p:h")
   local git_root = vim.fs.root(buf_dir, ".git")
@@ -2134,153 +2189,153 @@ local function haskell_project_root()
     stop = nil
   end
   local found
-  local function _254_(name, _)
+  local function _260_(name, _)
     return ((name == "hie.yaml") or (name == "cabal.project") or (name == "stack.yaml") or (nil ~= string.match(name, "%.cabal$")))
   end
-  found = vim.fs.find(_254_, {upward = true, path = buf_dir, limit = 1, stop = stop})
+  found = vim.fs.find(_260_, {upward = true, path = buf_dir, limit = 1, stop = stop})
   if (#found > 0) then
     return vim.fs.dirname(found[1])
   else
     return nil
   end
 end
-local function _256_()
+local function _262_()
   local root = haskell_project_root()
   if root then
     local initialize_notification_id = nil
     local start_ms = nil
-    local function _257_(_params_2_auto, _config_3_auto)
+    local function _263_(_params_2_auto, _config_3_auto)
       start_ms = vim.loop.now()
       initialize_notification_id = require("notify").notify(("        | " .. "haskell" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
       return nil
     end
-    local function _258_(_client_2_auto, _result_3_auto)
+    local function _264_(_client_2_auto, _result_3_auto)
       local stop_ms_4_auto = vim.loop.now()
       return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "haskell" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
     end
-    local _259_
+    local _265_
     if (vim.fn.filereadable((root .. "/fourmolu.yaml")) == 1) then
-      _259_ = "fourmolu"
+      _265_ = "fourmolu"
     else
-      _259_ = "ormolu"
+      _265_ = "ormolu"
     end
-    vim.lsp.start({before_init = _257_, capabilities = lsp_capabilities, cmd = {"haskell-language-server-wrapper", "--lsp"}, cmd_cwd = root, name = "haskell", on_init = _258_, root_dir = root, settings = {haskell = {formattingProvider = _259_, plugin = {hlint = {globalOn = false}, retrie = {globalOn = false}, stan = {globalOn = false}}, checkProject = false}}})
+    vim.lsp.start({before_init = _263_, capabilities = lsp_capabilities, cmd = {"haskell-language-server-wrapper", "--lsp"}, cmd_cwd = root, name = "haskell", on_init = _264_, root_dir = root, settings = {haskell = {formattingProvider = _265_, plugin = {hlint = {globalOn = false}, retrie = {globalOn = false}, stan = {globalOn = false}}, checkProject = false}}})
   else
   end
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "haskell", callback = _256_, group = "mitchellwrosen"})
-local function _262_()
+vim.api.nvim_create_autocmd("FileType", {pattern = "haskell", callback = _262_, group = "mitchellwrosen"})
+local function _268_()
   local initialize_notification_id = nil
   local start_ms = nil
-  local function _263_(_params_2_auto, _config_3_auto)
+  local function _269_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
     initialize_notification_id = require("notify").notify(("        | " .. "javascript" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
-  local function _264_(_client_2_auto, _result_3_auto)
+  local function _270_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
     return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "javascript" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _263_, capabilities = lsp_capabilities, cmd = {"vtsls", "--stdio"}, name = "javascript", on_init = _264_, root_dir = vim.loop.cwd()})
+  vim.lsp.start({before_init = _269_, capabilities = lsp_capabilities, cmd = {"vtsls", "--stdio"}, name = "javascript", on_init = _270_, root_dir = vim.loop.cwd()})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "javascript", callback = _262_, group = "mitchellwrosen"})
-local function _265_()
+vim.api.nvim_create_autocmd("FileType", {pattern = "javascript", callback = _268_, group = "mitchellwrosen"})
+local function _271_()
   if (vim.fn.executable("pyls") == 1) then
     local initialize_notification_id = nil
     local start_ms = nil
-    local function _266_(_params_2_auto, _config_3_auto)
+    local function _272_(_params_2_auto, _config_3_auto)
       start_ms = vim.loop.now()
       initialize_notification_id = require("notify").notify(("        | " .. "python" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
       return nil
     end
-    local function _267_(_client_2_auto, _result_3_auto)
+    local function _273_(_client_2_auto, _result_3_auto)
       local stop_ms_4_auto = vim.loop.now()
       return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "python" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
     end
-    vim.lsp.start({before_init = _266_, capabilities = lsp_capabilities, cmd = {"pyls"}, name = "python", on_init = _267_, root_dir = vim.loop.cwd(), settings = {}})
+    vim.lsp.start({before_init = _272_, capabilities = lsp_capabilities, cmd = {"pyls"}, name = "python", on_init = _273_, root_dir = vim.loop.cwd(), settings = {}})
   else
   end
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "python", callback = _265_, group = "mitchellwrosen"})
-local function _269_()
-  local initialize_notification_id = nil
-  local start_ms = nil
-  local function _270_(_params_2_auto, _config_3_auto)
-    start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "rust" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
-    return nil
-  end
-  local function _271_(_client_2_auto, _result_3_auto)
-    local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "rust" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
-  end
-  vim.lsp.start({before_init = _270_, capabilities = lsp_capabilities, cmd = {"rust-analyzer"}, name = "rust", on_init = _271_, root_dir = vim.loop.cwd()})
-  return nil
-end
-vim.api.nvim_create_autocmd("FileType", {pattern = "rust", callback = _269_, group = "mitchellwrosen"})
-local function _272_()
-  local initialize_notification_id = nil
-  local start_ms = nil
-  local function _273_(_params_2_auto, _config_3_auto)
-    start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "smolang" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
-    return nil
-  end
-  local function _274_(_client_2_auto, _result_3_auto)
-    local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "smolang" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
-  end
-  vim.lsp.start({before_init = _273_, capabilities = lsp_capabilities, cmd = {"smolang", "lsp"}, name = "smolang", on_init = _274_, root_dir = vim.loop.cwd()})
-  return nil
-end
-vim.api.nvim_create_autocmd("FileType", {pattern = "smol", callback = _272_, group = "mitchellwrosen"})
+vim.api.nvim_create_autocmd("FileType", {pattern = "python", callback = _271_, group = "mitchellwrosen"})
 local function _275_()
   local initialize_notification_id = nil
   local start_ms = nil
   local function _276_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "typescript" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    initialize_notification_id = require("notify").notify(("        | " .. "rust" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
   local function _277_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "typescript" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "rust" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _276_, capabilities = lsp_capabilities, cmd = {"vtsls", "--stdio"}, name = "typescript", on_init = _277_, root_dir = vim.loop.cwd()})
+  vim.lsp.start({before_init = _276_, capabilities = lsp_capabilities, cmd = {"rust-analyzer"}, name = "rust", on_init = _277_, root_dir = vim.loop.cwd()})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "typescript", callback = _275_, group = "mitchellwrosen"})
+vim.api.nvim_create_autocmd("FileType", {pattern = "rust", callback = _275_, group = "mitchellwrosen"})
 local function _278_()
   local initialize_notification_id = nil
   local start_ms = nil
   local function _279_(_params_2_auto, _config_3_auto)
     start_ms = vim.loop.now()
-    initialize_notification_id = require("notify").notify(("        | " .. "zig" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    initialize_notification_id = require("notify").notify(("        | " .. "smolang" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
     return nil
   end
   local function _280_(_client_2_auto, _result_3_auto)
     local stop_ms_4_auto = vim.loop.now()
-    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "zig" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "smolang" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
   end
-  vim.lsp.start({before_init = _279_, capabilities = lsp_capabilities, cmd = {"zls"}, name = "zig", on_init = _280_, root_dir = vim.loop.cwd(), settings = {}})
+  vim.lsp.start({before_init = _279_, capabilities = lsp_capabilities, cmd = {"smolang", "lsp"}, name = "smolang", on_init = _280_, root_dir = vim.loop.cwd()})
   return nil
 end
-vim.api.nvim_create_autocmd("FileType", {pattern = "zig", callback = _278_, group = "mitchellwrosen"})
+vim.api.nvim_create_autocmd("FileType", {pattern = "smol", callback = _278_, group = "mitchellwrosen"})
 local function _281_()
+  local initialize_notification_id = nil
+  local start_ms = nil
+  local function _282_(_params_2_auto, _config_3_auto)
+    start_ms = vim.loop.now()
+    initialize_notification_id = require("notify").notify(("        | " .. "typescript" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    return nil
+  end
+  local function _283_(_client_2_auto, _result_3_auto)
+    local stop_ms_4_auto = vim.loop.now()
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "typescript" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+  end
+  vim.lsp.start({before_init = _282_, capabilities = lsp_capabilities, cmd = {"vtsls", "--stdio"}, name = "typescript", on_init = _283_, root_dir = vim.loop.cwd()})
+  return nil
+end
+vim.api.nvim_create_autocmd("FileType", {pattern = "typescript", callback = _281_, group = "mitchellwrosen"})
+local function _284_()
+  local initialize_notification_id = nil
+  local start_ms = nil
+  local function _285_(_params_2_auto, _config_3_auto)
+    start_ms = vim.loop.now()
+    initialize_notification_id = require("notify").notify(("        | " .. "zig" .. ": Initializing"), vim.log.levels.WARN, {render = "minimal", timeout = false})
+    return nil
+  end
+  local function _286_(_client_2_auto, _result_3_auto)
+    local stop_ms_4_auto = vim.loop.now()
+    return require("notify").notify((string.format("%6.2fs", ((stop_ms_4_auto - start_ms) / 1000)) .. " | " .. "zig" .. ": Initialized"), vim.log.levels.INFO, {replace = initialize_notification_id, timeout = 3000})
+  end
+  vim.lsp.start({before_init = _285_, capabilities = lsp_capabilities, cmd = {"zls"}, name = "zig", on_init = _286_, root_dir = vim.loop.cwd(), settings = {}})
+  return nil
+end
+vim.api.nvim_create_autocmd("FileType", {pattern = "zig", callback = _284_, group = "mitchellwrosen"})
+local function _287_()
   vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", {buffer = true})
   vim.keymap.set("n", "<C-c>", "i<C-c>", {buffer = true})
   vim.cmd.startinsert()
   return nil
 end
-vim.api.nvim_create_autocmd("TermOpen", {callback = _281_, group = "mitchellwrosen"})
-local function _282_()
+vim.api.nvim_create_autocmd("TermOpen", {callback = _287_, group = "mitchellwrosen"})
+local function _288_()
   if ((vim.fn.argc() == 0) and file_exists("Session.vim")) then
     vim.cmd({cmd = "source", args = {"Session.vim"}, mods = {silent = true}})
   else
   end
   return nil
 end
-return vim.api.nvim_create_autocmd("VimEnter", {nested = true, callback = _282_, group = "mitchellwrosen"})
+return vim.api.nvim_create_autocmd("VimEnter", {nested = true, callback = _288_, group = "mitchellwrosen"})

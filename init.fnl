@@ -176,9 +176,7 @@
     ; if we're cycling through a /search, though, make that take priority.
     (fn next-reference-index [ { :row cursor-row :col cursor-col } references]
       (var ref-ix nil)
-      (each [ i ref (ipairs references) &until ref-ix ]
-        (local { :range { :start { :line ref-row0 :character ref-col } } } ref)
-        (local ref-row (+ ref-row0 1))
+      (each [ i { :row ref-row :col ref-col } (ipairs references) &until ref-ix ]
         (when (or (> ref-row cursor-row) (and (= ref-row cursor-row) (> ref-col cursor-col)))
           (set ref-ix i)
         )
@@ -193,13 +191,12 @@
           (if (and (= vim.v.hlsearch 0) (not (vim.tbl_isempty references)))
             (when (> (length references) 1)
               (local next-ref-ix (next-reference-index (get-cursor) references))
-              (local { :range { :start { :line next-ref-row :character next-ref-col } } } (. references next-ref-ix))
               ; add current cursor position to jumplist before jumping
               (vim.api.nvim_feedkeys "m'" "nx" false)
               ; can't use nvim_buf_set_mark for this purpose yet
               ; https://github.com/neovim/neovim/issues/17861
               ; (vim.api.nvim_buf_set_mark 0 "'" cursor.row cursor.col {})
-              (set-cursor { :row (+ next-ref-row 1) :col next-ref-col })
+              (set-cursor (. references next-ref-ix))
               (vim.cmd "silent! normal! zz")
               (set vim.b.moved-to-document-highlight true)
             )
@@ -223,9 +220,8 @@
                     _ (- next-ref-ix 2)
                   )
                 )
-                (local { :range { :start { :line prev-ref-row :character prev-ref-col } } } (. references prev-ref-ix))
                 (vim.api.nvim_feedkeys "m'" "nx" false)
-                (set-cursor { :row (+ prev-ref-row 1) :col prev-ref-col })
+                (set-cursor (. references prev-ref-ix))
                 (vim.cmd "silent! normal! zz")
                 (set vim.b.moved-to-document-highlight true)
               )
@@ -310,15 +306,67 @@
     (local augroup-name (.. "mitchellwrosenLsp" buf))
     (vim.api.nvim_create_augroup augroup-name {})
 
+    ; the requests we send on cursor move are only interesting until the cursor moves again: a reply that shows up after
+    ; that is about somewhere the cursor no longer is, and painting it would be wrong. so those requests go through
+    ; this, which makes a pair of functions for one kind of request:
+    ;
+    ;   send   : send a request, superseding the previous one
+    ;   forget : supersede the previous request without sending a new one
+    ;
+    ; a superseded request is cancelled if it's still in flight, and its reply, if one arrives anyway (the server may
+    ; have sent it before it saw the cancellation), is dropped rather than passed to the handler. so is a reply that
+    ; arrives after the buffer has gone away.
+    (local latest-only-request
+      (fn [method handler]
+        (var generation 0)
+        (var request-id nil)
+        (local forget
+          (fn []
+            (set generation (+ generation 1))
+            ; neovim logs an error if asked to cancel a request it has already seen the reply to, so check first
+            (when (and request-id (. client.requests request-id))
+              (client:cancel_request request-id)
+            )
+            (set request-id nil)
+            nil
+          )
+        )
+        (local send
+          (fn [params]
+            (forget)
+            (local this-generation generation)
+            (local (_ this-request-id)
+              (client:request
+                method
+                params
+                (fn [err result context config]
+                  (when (and (= this-generation generation) (vim.api.nvim_buf_is_loaded buf))
+                    (handler err result context config)
+                  )
+                )
+                buf
+              )
+            )
+            (set request-id this-request-id)
+            nil
+          )
+        )
+        { : send : forget }
+      )
+    )
+
     ; highlight other occurrences of the thing under the cursor
     ; the colors are determined by LspReferenceText, etc. highlight groups
+    (local document-highlight-request
+      (latest-only-request "textDocument/documentHighlight" (. vim.lsp.handlers "textDocument/documentHighlight"))
+    )
     (local highlight-thing-under-cursor
       (do
         (local do-highlight
           (fn [position]
             (vim.lsp.buf.clear_references)
             (set vim.b.document-highlights {})
-            (client:request "textDocument/documentHighlight" position nil buf)
+            (document-highlight-request.send position)
             nil
           )
         )
@@ -334,6 +382,8 @@
           (fn []
             (vim.lsp.buf.clear_references)
             (set vim.b.document-highlights {})
+            (document-highlight-request.forget)
+            nil
           )
         )
         (case client.name
@@ -343,33 +393,38 @@
       )
     )
 
+    ; try to put the type sig of the thing under the cursor in the virtual text area
+    (local hover-request
+      (latest-only-request
+        "textDocument/hover"
+        (fn [err result context _config]
+          ; an error tells us nothing new, so leave whatever's there. otherwise, whatever's there is about the wrong
+          ; thing now, even if there turns out to be no type sig to replace it with.
+          (when (not err)
+            (clear-hover-namespace buf)
+            (local contents (?. result :contents))
+            (when (and (not (= contents nil)) (= (type contents) "table") (= "markdown" contents.kind))
+              (local line (extract-haskell-typesig-from-markdown contents.value))
+              (when line
+                (vim.api.nvim_buf_set_extmark
+                  buf
+                  hover-namespace
+                  context.params.position.line
+                  0 ; column (ignored unless we set :virt_text_pos to "overlay" below
+                  { :virt_text [ [ line "Comment" ] ]
+                  }
+                )
+              )
+            )
+          )
+        )
+      )
+    )
     (local show-hover-somehow
       (case client.name
         "haskell"
           (fn [position]
-            ; try to put a type sig in the virtual text area
-            (client:request
-              "textDocument/hover"
-              position
-              (fn [_err result _ctx _config]
-                (local contents (?. result :contents))
-                (when (and (not (= contents nil)) (= (type contents) "table") (= "markdown" contents.kind))
-                  (local line (extract-haskell-typesig-from-markdown contents.value))
-                  (clear-hover-namespace buf)
-                  (when line
-                    (vim.api.nvim_buf_set_extmark
-                      buf
-                      hover-namespace
-                      position.position.line
-                      0 ; column (ignored unless we set :virt_text_pos to "overlay" below
-                      { :virt_text [ [ line "Comment" ] ]
-                      }
-                    )
-                  )
-                )
-              )
-              buf
-            )
+            (hover-request.send position)
             nil
           )
         _ (fn [] nil)
@@ -377,7 +432,11 @@
     )
     (local unshow-hover-somehow
       (case client.name
-        "haskell" (fn [] (clear-hover-namespace buf))
+        "haskell"
+          (fn []
+            (hover-request.forget)
+            (clear-hover-namespace buf)
+          )
         _ (fn [] nil)
       )
     )
@@ -565,7 +624,8 @@
   (set (. vim.lsp.handlers "$/progress") my-progress-handler)
 )
 
-; default "textDocument/documentHighlight" handler, but save the ranges in a buffer-local variable
+; default "textDocument/documentHighlight" handler, but also save where each highlight starts in a buffer-local
+; variable, as a list of (1,0)-indexed positions like `get-cursor` returns, for n/N to jump between
 (set
   (. vim.lsp.handlers "textDocument/documentHighlight")
   (fn [ _ references context _ ]
@@ -574,8 +634,21 @@
       (local client (vim.lsp.get_client_by_id client-id))
       (when client
         (local lsp-util (require "vim.lsp.util"))
-        (set vim.b.document-highlights references)
-        (lsp-util.buf_highlight_references context.bufnr references client.offset_encoding)
+        ; the buffer the request was about, which isn't necessarily the current buffer anymore
+        (local buf context.bufnr)
+        (tset
+          vim.b
+          buf
+          :document-highlights
+          (icollect [ _ { :range { :start { : line : character } } } (ipairs references) ]
+            (do
+              ; lsp columns count in the client's offset encoding (utf-16 code units, usually), not bytes
+              (local [ text ] (vim.api.nvim_buf_get_lines buf line (+ line 1) false))
+              { :row (+ line 1) :col (vim.str_byteindex (or text "") client.offset_encoding character false) }
+            )
+          )
+        )
+        (lsp-util.buf_highlight_references buf references client.offset_encoding)
       )
     )
   )

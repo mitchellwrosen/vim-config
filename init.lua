@@ -36,7 +36,7 @@ package.preload["options"] = package.preload["options"] or function(...)
   vim.o.wildmenu = true
   vim.o.wildmode = "full"
   vim.o.wrap = false
-  if (vim.env.SSH_CONNECTION or vim.env.SSH_TTY) then
+  if (vim.env.SSH_CONNECTION or vim.env.SSH_TTY or (not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY and (0 == vim.fn.executable("pbcopy")))) then
     local osc52 = require("vim.ui.clipboard.osc52")
     local copied = {["+"] = {}, ["*"] = {}}
     local function copy(register)

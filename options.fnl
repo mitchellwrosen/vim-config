@@ -37,7 +37,13 @@
 (set vim.o.wildmenu true) ; complete commands with a little menu
 (set vim.o.wildmode "full") ; first tab completes the first match, later tabs cycle
 (set vim.o.wrap false) ; don't wrap long lines
-(when (or vim.env.SSH_CONNECTION vim.env.SSH_TTY)
+; Use OSC 52 over SSH, and also whenever there's no display server for a native
+; clipboard tool to talk to (e.g. a remote shell that doesn't set SSH_*).
+(when (or vim.env.SSH_CONNECTION
+          vim.env.SSH_TTY
+          (and (not vim.env.DISPLAY)
+               (not vim.env.WAYLAND_DISPLAY)
+               (= 0 (vim.fn.executable "pbcopy"))))
   (local osc52 (require "vim.ui.clipboard.osc52"))
   (local copied {"+" [] "*" []})
   (fn copy [register]

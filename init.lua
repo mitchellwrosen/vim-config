@@ -1782,7 +1782,7 @@ local function _134_(_132_)
     end
     do_highlight = _172_
     local case_173_ = client.name
-    if (case_173_ == "haskell") then
+    if ((case_173_ == "haskell") or (case_173_ == "smolang")) then
       highlight_thing_under_cursor = do_highlight
     else
       local _ = case_173_
@@ -1803,7 +1803,7 @@ local function _134_(_132_)
     end
     do_unhighlight = _176_
     local case_177_ = client.name
-    if (case_177_ == "haskell") then
+    if ((case_177_ == "haskell") or (case_177_ == "smolang")) then
       unhighlight_thing_under_cursor = do_unhighlight
     else
       local _ = case_177_

@@ -371,7 +371,7 @@
           )
         )
         (case client.name
-          "haskell" do-highlight
+          (where (or "haskell" "smolang")) do-highlight
           _ (fn [] nil)
         )
       )
@@ -387,7 +387,7 @@
           )
         )
         (case client.name
-          "haskell" do-unhighlight
+          (where (or "haskell" "smolang")) do-unhighlight
           _ (fn [] nil)
         )
       )

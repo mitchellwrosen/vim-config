@@ -393,7 +393,7 @@
       )
     )
 
-    ; try to put the type sig of the thing under the cursor in the virtual text area
+    ; show the type under the cursor at the end of the line
     (local hover-request
       (latest-only-request
         "textDocument/hover"
@@ -402,17 +402,23 @@
           ; thing now, even if there turns out to be no type sig to replace it with.
           (when (not err)
             (clear-hover-namespace buf)
-            (local contents (?. result :contents))
-            (when (and (not (= contents nil)) (= (type contents) "table") (= "markdown" contents.kind))
-              (local line (extract-haskell-typesig-from-markdown contents.value))
-              (when line
+            (local contents (and result result.contents))
+            (when (and (= (type contents) "table") (= (type contents.value) "string"))
+              (local line
+                (case client.name
+                  "haskell"
+                    (and (= contents.kind "markdown") (extract-haskell-typesig-from-markdown contents.value))
+                  "smolang"
+                    (string.gsub (vim.trim contents.value) "[\r\n]+" " ")
+                )
+              )
+              (when (and line (not= line ""))
                 (vim.api.nvim_buf_set_extmark
                   buf
                   hover-namespace
                   context.params.position.line
-                  0 ; column (ignored unless we set :virt_text_pos to "overlay" below
-                  { :virt_text [ [ line "Comment" ] ]
-                  }
+                  0
+                  { :virt_text [ [ line "Comment" ] ] :virt_text_pos "eol" }
                 )
               )
             )
@@ -422,7 +428,7 @@
     )
     (local show-hover-somehow
       (case client.name
-        "haskell"
+        (where (or "haskell" "smolang"))
           (fn [position]
             (hover-request.send position)
             nil
@@ -432,7 +438,7 @@
     )
     (local unshow-hover-somehow
       (case client.name
-        "haskell"
+        (where (or "haskell" "smolang"))
           (fn []
             (hover-request.forget)
             (clear-hover-namespace buf)

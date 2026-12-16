@@ -1817,19 +1817,21 @@ local function _134_(_132_)
   local function _180_(err, result, context, _config)
     if not err then
       vim.api.nvim_buf_clear_namespace(buf, hover_namespace, 0, -1)
-      local contents
-      do
-        local t_181_ = result
-        if (nil ~= t_181_) then
-          t_181_ = t_181_.contents
-        else
+      local contents = (result and result.contents)
+      if ((type(contents) == "table") and (type(contents.value) == "string")) then
+        local line
+        do
+          local case_181_ = client.name
+          if (case_181_ == "haskell") then
+            line = ((contents.kind == "markdown") and extract_haskell_typesig_from_markdown(contents.value))
+          elseif (case_181_ == "smolang") then
+            line = string.gsub(vim.trim(contents.value), "[\r\n]+", " ")
+          else
+            line = nil
+          end
         end
-        contents = t_181_
-      end
-      if (not (contents == nil) and (type(contents) == "table") and ("markdown" == contents.kind)) then
-        local line = extract_haskell_typesig_from_markdown(contents.value)
-        if line then
-          return vim.api.nvim_buf_set_extmark(buf, hover_namespace, context.params.position.line, 0, {virt_text = {{line, "Comment"}}})
+        if (line and (line ~= "")) then
+          return vim.api.nvim_buf_set_extmark(buf, hover_namespace, context.params.position.line, 0, {virt_text = {{line, "Comment"}}, virt_text_pos = "eol"})
         else
           return nil
         end
@@ -1844,7 +1846,7 @@ local function _134_(_132_)
   local show_hover_somehow
   do
     local case_186_ = client.name
-    if (case_186_ == "haskell") then
+    if ((case_186_ == "haskell") or (case_186_ == "smolang")) then
       local function _187_(position)
         hover_request.send(position)
         return nil
@@ -1861,7 +1863,7 @@ local function _134_(_132_)
   local unshow_hover_somehow
   do
     local case_190_ = client.name
-    if (case_190_ == "haskell") then
+    if ((case_190_ == "haskell") or (case_190_ == "smolang")) then
       local function _191_()
         hover_request.forget()
         return vim.api.nvim_buf_clear_namespace(buf, hover_namespace, 0, -1)

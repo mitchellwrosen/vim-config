@@ -1,6 +1,6 @@
 " Vim syntax file for smolang. It follows REFERENCE.md's lexical structure: text is cut into words at whitespace and at
-" the characters that are tokens of their own, `( ) { } [ ] , ; : . @ ~ \ " #`, and a word is never split. In the
-" patterns below, `[] \t(){}[,;:.@~\\"#]` is a character that ends a word, `[^] \t(){}[,;:.@~\\"#]` one of a word, and
+" the characters that are tokens of their own, `( ) { } ⟦ ⟧ [ ] , ; : ∷ │ . @ ~ \ " # ♯`, and a word is never split. In the
+" patterns below, `[] \t(){}⟦⟧[,;:∷│.@~\\"#♯]` is a character that ends a word, `[^] \t(){}⟦⟧[,;:∷│.@~\\"#♯]` one of a word, and
 " `([A-Za-z_]|[^\x00-\x7f])` the first of a name (Unicode's XID_Start or `_`, here every character beyond ASCII).
 if exists("b:current_syntax")
   finish
@@ -8,8 +8,8 @@ endif
 
 " A range can touch its upper bound. Vim's keyword boundaries cannot distinguish
 " the '<' in '0..<true' from an operator character inside a name.
-let s:start = '\v(^|[] \t(){}[,;:.@~\\"#]|\.\.[=<])@<='
-let s:end = '([] \t(){}[,;:.@~\\"#]|$)@='
+let s:start = '\v(^|[] \t(){}⟦⟧[,;:∷│.@~\\"#♯]|\.\.[=<])@<='
+let s:end = '(\|\]|[] \t(){}⟦⟧[,;:∷│.@~\\"#♯]|$)@='
 function! s:Words(group, words) abort
   execute 'syntax match ' . a:group . ' /' . s:start . '(' . join(split(a:words), '|') . ')' . s:end . '/'
 endfunction
@@ -26,12 +26,13 @@ call s:Words('smolType', 'i64 i8 i16 i32 i128 f32 f64 u8 u16 u32 u64 u128 str bo
 " A word that starts with an operator character is an operator (`+`, `<=`, `+wrap`, `->`, `|>`); one that starts like a
 " name is a name, whatever operator characters are in it. It is defined before the numbers, because -5 is a number and
 " the later definition wins where both match.
-syntax match smolOperator /\v(^|[] \t(){}[,;:.@~\\"#]|\.\.[=<])@<=[-+*/%<>=!&|^?$][^] \t(){}[,;:.@~\\"#]*/
+syntax match smolOperator /\v(^|[] \t(){}⟦⟧[,;:∷│.@~\\"#♯]|\.\.[=<])@<=[-+*/%<>=!&|^?$×][^] \t(){}⟦⟧[,;:∷│.@~\\"#♯]*/
 
 " A colon is punctuation unless it introduces a case. A whole word `=` is punctuation too.
-syntax match smolPunct /:/
+syntax match smolPunct /[:│]/
+syntax match smolPunct /⟦\|⟧\|\[|\||\]/
 execute 'syntax match smolPunct /' . s:start . '\?\(/'
-syntax match smolPunct /\v(^|[] \t(){}[,;:.@~\\"#])@<=\=([] \t(){}[,;:.@~\\"#]|$)@=/
+syntax match smolPunct /\v(^|[] \t(){}⟦⟧[,;:∷│.@~\\"#♯])@<=\=([] \t(){}⟦⟧[,;:∷│.@~\\"#♯]|$)@=/
 
 " `~` names what a pattern matches (`s ~ Busy _`), `\` starts a lambda (`\i = ...`), and `..<` and `..=` go between the
 " bounds of a range (`0 ..< n`, `0 ..= n`), `..` after the start of one with no end (`0 ..`). Each is a token wherever
@@ -41,20 +42,20 @@ syntax match smolOperator /\v\~|\\|\.\.[=<]?/
 " `@` is a token of its own, before the types supplied to a generic name (`id @{T = i64}`).
 syntax match smolAt /@/
 
-" An exit's name: a `#` and the name right after it, in its declaration, at every jump and in an `along`'s head
-" (`#found`).
-syntax match smolExit /\v#[^] \t(){}[,;:.@~\\"#]+/
+" An exit's name: `♯` or `#` and the name right after it, in its declaration, at every jump and in an `along`'s head
+" (`♯found`).
+syntax match smolExit /\v[#♯][^] \t(){}⟦⟧[,;:∷│.@~\\"#♯]+/
 
-" A colon touching a name introduces a case. In geo/Shape:Circle both geo and Shape are qualifiers.
+" Either ∷ or : touching a name introduces a case. In geo/Shape∷Circle both geo and Shape are qualifiers.
 " A slash alone leaves the last name ordinary, as in Shape/Circle.
-syntax match smolCase /\v:([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#'/]*/
-syntax match smolQualifier /\v(^|[] \t(){}[,;:.@~\\"#/]|\.\.[=<])@<=([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#/]*\ze[/:]([A-Za-z_]|[^\x00-\x7f])/
-syntax match smolPath /\v([^] \t(){}[,;:.@~\\"#/])@<=\/\ze([A-Za-z_]|[^\x00-\x7f])/
+syntax match smolCase /\v[:∷]([A-Za-z_]|[^\x00-\x7f])[^] \t(){}⟦⟧[,;:∷│.@~\\"#♯'/]*/
+syntax match smolQualifier /\v(^|[] \t(){}⟦⟧[,;:∷│.@~\\"#♯/]|\.\.[=<])@<=([A-Za-z_]|[^\x00-\x7f])[^] \t(){}⟦⟧[,;:∷│.@~\\"#♯/]*\ze[/:∷]([A-Za-z_]|[^\x00-\x7f])/
+syntax match smolPath /\v([^] \t(){}⟦⟧[,;:∷│.@~\\"#♯/])@<=\/\ze([A-Za-z_]|[^\x00-\x7f])/
 
 " A name declared on a line of its own (`name : ...`): a signature, a case that writes its signature, after the `|`
 " that starts its line (`| Width : Key i64`), a context's operation. It is defined after the namespaces, so a name
 " declared in one (`Option/map : ...`) shows whole. An exit's signature (`#go : ...`) is left to the exit.
-let s:declaration = '\v(^\s*(\|\s+)?)@<=[^] \t(){}[,;:.@~\\"#]+\ze\s*:'
+let s:declaration = '\v(^\s*(\|\s+|│\s*)?)@<=[^] \t(){}⟦⟧[,;:∷│.@~\\"#♯]+\ze\s*:'
 execute 'syntax match smolDeclaration /' . s:declaration . '(\s|$)/'
 execute 'syntax match smolTypeDeclaration /' . s:declaration . '\s+(\[.*\]\s+-\>\s+)?(type|comptype|context)(\s|$)/'
 
@@ -62,7 +63,7 @@ execute 'syntax match smolTypeDeclaration /' . s:declaration . '\s+(\[.*\]\s+-\>
 call s:Words('smolWildcard', '_')
 
 " Valid numbers below take priority over other digit-led words.
-execute 'syntax match smolNumberError /' . s:start . '\d[^] \t(){}[,;:.@~\\"#]*/'
+execute 'syntax match smolNumberError /' . s:start . '\d[^] \t(){}⟦⟧[,;:∷│.@~\\"#♯]*/'
 
 " Integers, with an optional minus that belongs to the literal and an optional type after the digits (`5u8`, `-1i64`),
 " and tuple indexes (`p.0`). And floating-point literals
@@ -72,7 +73,7 @@ execute 'syntax match smolNumberError /' . s:start . '\d[^] \t(){}[,;:.@~\\"#]*/
 " floating-point literal may have its type after it (`1.5f32`).
 execute 'syntax match smolNumber /' . s:start . '-?\d+(_\d+)*(i64|i8|i16|i32|i128|u8|u16|u32|u64|u128)?' . s:end . '/'
 execute 'syntax match smolNumber /' . s:start . '-?(0x\x+(_\x+)*|0b[01]+(_[01]+)*)(i64|i8|i16|i32|i128|u8|u16|u32|u64|u128)?' . s:end . '/'
-execute 'syntax match smolNumber /\v(^|[] \t(){}[,;:@~\\"#]|\.\.|\.\.[=<])@<=-?\d+(_\d+)*(\.\d+(_\d+)*([eE][-+]?\d+(_\d+)*)?|[eE][-+]?\d+(_\d+)*)(f32|f64)?' . s:end . '/'
+execute 'syntax match smolNumber /\v(^|[] \t(){}⟦⟧[,;:∷│@~\\"#♯]|\.\.|\.\.[=<])@<=-?\d+(_\d+)*(\.\d+(_\d+)*([eE][-+]?\d+(_\d+)*)?|[eE][-+]?\d+(_\d+)*)(f32|f64)?' . s:end . '/'
 
 " A comment is a line of its own, `//` and the rest of the line. `//` after code on its line is an error in the language, so
 " it shows as one. Both are defined after the operators, which would otherwise take `//` as one.
@@ -91,14 +92,14 @@ syntax match smolEscapeError /\\./ contained
 syntax match smolEscape /\v\\[ntr\\"]/ contained
 syntax match smolEscape /\v\\u\{\x{1,6}\}/ contained
 
-" A text with holes is the string literal after the name `show`. A field `.show`, exit `#show` or case `:show` leaves
+" A text with holes is the string literal after the name `show`. A field `.show`, exit `♯show` or case `∷show` leaves
 " the string plain. Only spaces and tabs may separate `show` from the `"`. In it `\{` is an escape too, the `{`
 " of the text, where in any other literal it is an error. It is defined after the string literal, so it wins there.
 " A hole contains ordinary code. Nested braces have to close before the hole can end.
 syntax cluster smolCode contains=smolConditional,smolRepeat,smolStorage,smolStructure,smolControl,smolConcurrency,smolKeyword,smolBoolean,smolType,smolOperator,smolPunct,smolAt,smolExit,smolCase,smolQualifier,smolPath,smolWildcard,smolNumberError,smolNumber,smolString,smolText,smolCharacter,smolCharacterError,smolBrace
 syntax region smolBrace contained start=/{/ end=/}/ oneline transparent contains=@smolCode
 syntax region smolHole contained matchgroup=smolHoleDelimiter start=/{/ end=/}/ oneline contains=@smolCode
-syntax region smolText start=/\v((^|[] \t(){}[,;@~\\"])show[ \t]*)@<="/ skip=/\\./ end=/"/ oneline contains=smolEscapeError,smolEscape,smolTextEscape,smolHole
+syntax region smolText start=/\v((^|[] \t(){}⟦⟧[,;@~\\"])show[ \t]*)@<="/ skip=/\\./ end=/"/ oneline contains=smolEscapeError,smolEscape,smolTextEscape,smolHole
 syntax match smolTextEscape /\\{/ contained
 
 " A character literal, on one line: a `'`, one character or one escape, and a `'`, then an integer type's word or

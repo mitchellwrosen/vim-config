@@ -28,9 +28,9 @@ call s:Words('smolType', 'i64 i8 i16 i32 i128 f32 f64 u8 u16 u32 u64 u128 str bo
 " the later definition wins where both match.
 syntax match smolOperator /\v(^|[] \t(){}[,;:.@~\\"#]|\.\.[=<])@<=[-+*/%<>=!&|^?$][^] \t(){}[,;:.@~\\"#]*/
 
-" `:` is a token of its own (in `(:` and `:)` around a tuple too), and so is `=` when it is a whole word: `==` and `<=`
-" are operators.
+" A colon is punctuation unless it introduces a case. A whole word `=` is punctuation too.
 syntax match smolPunct /:/
+execute 'syntax match smolPunct /' . s:start . '\?\(/'
 syntax match smolPunct /\v(^|[] \t(){}[,;:.@~\\"#])@<=\=([] \t(){}[,;:.@~\\"#]|$)@=/
 
 " `~` names what a pattern matches (`s ~ Busy _`), `\` starts a lambda (`\i = ...`), and `..<` and `..=` go between the
@@ -45,17 +45,16 @@ syntax match smolAt /@/
 " (`#found`).
 syntax match smolExit /\v#[^] \t(){}[,;:.@~\\"#]+/
 
-" A variant case starts with ?/. A slash inside a name separates namespaces.
-" Define qualifiers last so they win for the middle parts of a longer path.
-syntax match smolCase /\v(^|[] \t(){}[,;:.@~\\"#]|\.\.[=<])@<=\?\/([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#\/]*/
-syntax match smolCase /\v(\/)@<=([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#/]*/
-syntax match smolQualifier /\v(^|[] \t(){}[,;:.@~\\"#/]|\.\.[=<])@<=([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#/]*\ze\/([A-Za-z_]|[^\x00-\x7f])/
+" A colon touching a name introduces a case. In geo/Shape:Circle both geo and Shape are qualifiers.
+" A slash alone leaves the last name ordinary, as in Shape/Circle.
+syntax match smolCase /\v:([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#'/]*/
+syntax match smolQualifier /\v(^|[] \t(){}[,;:.@~\\"#/]|\.\.[=<])@<=([A-Za-z_]|[^\x00-\x7f])[^] \t(){}[,;:.@~\\"#/]*\ze[/:]([A-Za-z_]|[^\x00-\x7f])/
 syntax match smolPath /\v([^] \t(){}[,;:.@~\\"#/])@<=\/\ze([A-Za-z_]|[^\x00-\x7f])/
 
 " A name declared on a line of its own (`name : ...`): a signature, a case that writes its signature, after the `|`
 " that starts its line (`| Width : Key i64`), a context's operation. It is defined after the namespaces, so a name
 " declared in one (`Option/map : ...`) shows whole. An exit's signature (`#go : ...`) is left to the exit.
-let s:declaration = '\v(^\s*(\|\s+)?)@<=[^] \t(){}[,;:.@~\\"#]+\ze\s+:'
+let s:declaration = '\v(^\s*(\|\s+)?)@<=[^] \t(){}[,;:.@~\\"#]+\ze\s*:'
 execute 'syntax match smolDeclaration /' . s:declaration . '(\s|$)/'
 execute 'syntax match smolTypeDeclaration /' . s:declaration . '\s+(\[.*\]\s+-\>\s+)?(type|comptype|context)(\s|$)/'
 
@@ -92,14 +91,14 @@ syntax match smolEscapeError /\\./ contained
 syntax match smolEscape /\v\\[ntr\\"]/ contained
 syntax match smolEscape /\v\\u\{\x{1,6}\}/ contained
 
-" A text with holes is the string literal after the name `show`: the word `show` and no longer one, that no `.` and no
-" `#` touches on its left, with nothing but spaces and tabs between it and the `"`. In it `\{` is an escape too, the `{`
+" A text with holes is the string literal after the name `show`. A field `.show`, exit `#show` or case `:show` leaves
+" the string plain. Only spaces and tabs may separate `show` from the `"`. In it `\{` is an escape too, the `{`
 " of the text, where in any other literal it is an error. It is defined after the string literal, so it wins there.
 " A hole contains ordinary code. Nested braces have to close before the hole can end.
 syntax cluster smolCode contains=smolConditional,smolRepeat,smolStorage,smolStructure,smolControl,smolConcurrency,smolKeyword,smolBoolean,smolType,smolOperator,smolPunct,smolAt,smolExit,smolCase,smolQualifier,smolPath,smolWildcard,smolNumberError,smolNumber,smolString,smolText,smolCharacter,smolCharacterError,smolBrace
 syntax region smolBrace contained start=/{/ end=/}/ oneline transparent contains=@smolCode
 syntax region smolHole contained matchgroup=smolHoleDelimiter start=/{/ end=/}/ oneline contains=@smolCode
-syntax region smolText start=/\v((^|[] \t(){}[,;:@~\\"])show[ \t]*)@<="/ skip=/\\./ end=/"/ oneline contains=smolEscapeError,smolEscape,smolTextEscape,smolHole
+syntax region smolText start=/\v((^|[] \t(){}[,;@~\\"])show[ \t]*)@<="/ skip=/\\./ end=/"/ oneline contains=smolEscapeError,smolEscape,smolTextEscape,smolHole
 syntax match smolTextEscape /\\{/ contained
 
 " A character literal, on one line: a `'`, one character or one escape, and a `'`, then an integer type's word or
